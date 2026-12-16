@@ -1,0 +1,89 @@
+# Publie chaque branche sur GitHub Pages.
+#   main             -> https://cedricgeorgel.github.io/SonyMusic/
+#   autre branche    -> https://cedricgeorgel.github.io/SonyMusic/versions/nom-de-la-branche/
+# Quand une branche est supprimée, sa version en ligne l'est aussi.
+# Le site publié vit dans la branche gh-pages : on ne la modifie jamais à la main.
+
+name: Publier sur GitHub Pages
+
+on:
+  push:
+    branches-ignore:
+      - gh-pages
+  delete:
+
+permissions:
+  contents: write
+
+# Une seule publication à la fois, pour ne pas que deux envois s'écrasent.
+concurrency:
+  group: publier-pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    if: github.event_name == 'push' || github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code de la branche
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Mettre à jour le site publié
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENEMENT: ${{ github.event_name }}
+          BRANCHE_POUSSEE: ${{ github.ref_name }}
+          BRANCHE_SUPPRIMEE: ${{ github.event.ref }}
+        run: |
+          set -euo pipefail
+          DEPOT="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          if [ "$EVENEMENT" = "push" ]; then BRANCHE="$BRANCHE_POUSSEE"; else BRANCHE="$BRANCHE_SUPPRIMEE"; fi
+          # Nom de dossier propre : minuscules, lettres, chiffres et tirets.
+          DOSSIER=$(printf '%s' "$BRANCHE" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+|-+$//g')
+
+          if git ls-remote --exit-code --heads "$DEPOT" gh-pages >/dev/null; then
+            git clone --quiet --depth 1 --branch gh-pages "$DEPOT" site
+          else
+            git init --quiet -b gh-pages site
+            git -C site remote add origin "$DEPOT"
+          fi
+          touch site/.nojekyll
+
+          if [ "$EVENEMENT" = "delete" ]; then
+            rm -rf "site/versions/$DOSSIER"
+            MESSAGE="Retire la version $BRANCHE"
+          elif [ "$BRANCHE" = "main" ]; then
+            # On remplace tout le site, sauf le dossier versions/ des autres branches.
+            find site -mindepth 1 -maxdepth 1 ! -name .git ! -name versions ! -name .nojekyll -exec rm -rf {} +
+            tar -C source --exclude=./.git --exclude=./.github --exclude=./versions -cf - . | tar -C site -xf -
+            MESSAGE="Publie main"
+          else
+            rm -rf "site/versions/$DOSSIER"
+            mkdir -p "site/versions/$DOSSIER"
+            tar -C source --exclude=./.git --exclude=./.github -cf - . | tar -C "site/versions/$DOSSIER" -xf -
+            MESSAGE="Publie la version $BRANCHE"
+          fi
+
+          cd site
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Rien de nouveau à publier."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "$MESSAGE (${GITHUB_SHA::7})"
+          git push --quiet origin gh-pages
+
+          if [ "$EVENEMENT" = "delete" ]; then
+            echo "Version $BRANCHE retirée du site."
+          elif [ "$BRANCHE" = "main" ]; then
+            echo "Publié. Adresse :"
+            echo "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          else
+            echo "Publié. Adresse :"
+            echo "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/versions/$DOSSIER/"
+          fi

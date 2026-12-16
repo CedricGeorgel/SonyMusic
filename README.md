@@ -4,6 +4,17 @@ Prototype de la boutique Sony Music, construit à 4 : Cédric, Dragan, Quentin e
 
 Ce fichier explique comment on travaille ensemble sur le code. À lire avant de toucher à quoi que ce soit.
 
+## Ce qu'il y a dans le projet
+
+| Élément           | Rôle                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `index.html`      | Le prototype. C'est le fichier qu'on modifie.                     |
+| `assets/`         | Les images (pochettes, visuels) et les polices.                   |
+| `fichier-unique/` | Le prototype en un seul fichier HTML, autonome.                   |
+| `.github/`        | La publication automatique sur GitHub Pages. On n'y touche pas.   |
+
+La branche `gh-pages` contient le site publié. Elle est mise à jour toute seule : on ne travaille jamais dessus.
+
 ## Les règles en bref
 
 1. **On ne travaille jamais directement sur `main`.** `main` contient la version validée par toute l'équipe.
@@ -36,6 +47,8 @@ Chaque branche poussée est publiée automatiquement sur GitHub Pages, en 2 à 3
 | Une branche        | https://cedricgeorgel.github.io/SonyMusic/versions/NOM-DE-LA-BRANCHE/ |
 
 Exemple : la version 1 de Dragan est sur https://cedricgeorgel.github.io/SonyMusic/versions/dragan-v1/
+
+Pour suivre la publication : onglet « Actions » du dépôt sur GitHub. Une coche verte veut dire que c'est en ligne. Quand on supprime une branche, sa version en ligne disparaît aussi.
 
 Le dépôt est public, donc ces pages sont visibles par toute personne qui a le lien.
 
@@ -81,7 +94,16 @@ git switch -c cedric-v1
 
 ### Tester en local
 
-_À compléter une fois le code ajouté : la commande pour lancer le prototype sur son ordinateur._
+Le prototype n'a besoin d'aucune installation.
+
+- **Pour un coup d'œil rapide** : double-cliquer sur `index.html`. Il s'ouvre dans le navigateur.
+- **Pour un test identique à la version en ligne** : lancer un petit serveur dans le dossier du projet.
+
+  ```bash
+  python3 -m http.server 8000
+  ```
+
+  Puis ouvrir http://localhost:8000 dans le navigateur. Pour arrêter le serveur : `Ctrl + C` dans le Terminal.
 
 ### Enregistrer et envoyer son travail
 
